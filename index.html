@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cookie Clicker Prestige Edition</title>
+<style>
+  body { font-family: Arial, sans-serif; text-align:center; background:#f8e6c8; margin:0; }
+  h1{margin:16px 0}
+  #cookie { font-size:72px; padding:30px 60px; margin:20px; cursor:pointer; background:#d2691e; color:white; border:none; border-radius:20px; }
+  button { margin:5px; padding:8px 16px; cursor:pointer; border-radius:10px; border:none; background:#ffa500; color:#222; font-weight:bold; }
+  .section { margin:12px; padding:12px; background:#fff3e0; border-radius:12px; display:inline-block; min-width:300px; vertical-align:top; }
+  #resetButton { margin-top:30px; padding:10px 20px; font-size:18px; background:#ff5c5c; color:white; border:none; border-radius:12px; cursor:pointer; }
+  #progressBarContainer { width:80%; background:#ccc; height:30px; margin:10px auto; border-radius:15px; overflow:hidden; }
+  #progressBar { height:100%; background:#76c043; width:0%; }
+  #message { color:#b00; font-weight:bold; margin-top:10px; min-height:24px; }
+</style>
+</head>
+<body>
+
+<h1>Cookie Clicker Prestige Edition</h1>
+<h3 id="winGoalText">Cookies needed to win: 1e300</h3>
+<select id="difficultySelect">
+  <option value="easy">Easy</option>
+  <option value="normal" selected>Normal</option>
+  <option value="hard">Hard</option>
+</select>
+
+<div id="progressBarContainer"><div id="progressBar"></div></div>
+
+<button id="cookie">Click Me!</button>
+<h2>Cookies: <span id="score">0</span></h2>
+
+<div class="section">
+  <h2>Click Upgrades</h2>
+  <div id="clickUpgrades"></div>
+</div>
+
+<div class="section">
+  <h2>Multipliers</h2>
+  <div id="multipliers"></div>
+</div>
+
+<div class="section">
+  <h2>Multiplier Unlocker</h2>
+  <div id="autoClickers"></div>
+</div>
+
+<div class="section">
+  <h2>Leaderboard</h2>
+  <pre id="leaderboard"></pre>
+</div>
+
+<input id="codeInput" placeholder="Enter code">
+<button onclick="useCode()">Submit Code</button>
+
+<p id="message"></p>
+
+<script>
+let score=0n, clickPower=1n, multiplier=1n, prestigeMultiplier=1n;
+let maxMultiplierCap=10;
+let gamesCompleted=0, cookiePoints=0n;
+let difficulty="normal";
+let winGoal=10n**300n;
+let leaderboard={easy:[],normal:[],hard:[]};
+
+let clickUpgrades=[{name:"+ Upgrade", cost:10n, bonus:1n, owned:0}];
+let multipliers=[{name:"Click Multiplier", cost:1000n, factor:2n, owned:0, maxOwned:maxMultiplierCap}];
+let autoClickers=[{name:"Multiplier Unlocker", cost:10n**100n, owned:0}];
+
+function updateDisplay(){
+  document.getElementById("score").textContent=score;
+  document.getElementById("winGoalText").textContent="Cookies needed to win: "+winGoal;
+  // Progress bar
+  let pct=Number((score*100n)/winGoal);
+  if(pct>100) pct=100;
+  document.getElementById("progressBar").style.width=pct+"%";
+  // Click upgrades
+  document.getElementById("clickUpgrades").innerHTML="";
+  clickUpgrades.forEach((u,i)=>{
+    let btn=document.createElement("button");
+    btn.textContent=u.name+" (Cost:"+u.cost+") Owned:"+u.owned;
+    btn.onclick=()=>buyClickUpgrade(i);
+    document.getElementById("clickUpgrades").appendChild(btn);
+  });
+  // Multipliers
+  document.getElementById("multipliers").innerHTML="";
+  multipliers.forEach((m,i)=>{
+    let btn=document.createElement("button");
+    btn.textContent=m.name+" (Cost:"+m.cost+") Owned:"+m.owned+"/"+m.maxOwned;
+    btn.onclick=()=>buyMultiplier(i);
+    document.getElementById("multipliers").appendChild(btn);
+  });
+  // Unlockers
+  document.getElementById("autoClickers").innerHTML="";
+  autoClickers.forEach((a,i)=>{
+    let btn=document.createElement("button");
+    btn.textContent=a.name+" (Cost:"+a.cost+") Owned:"+a.owned;
+    btn.onclick=()=>buyUnlocker(i);
+    document.getElementById("autoClickers").appendChild(btn);
+  });
+  // Leaderboard
+  document.getElementById("leaderboard").textContent=
+    "Easy: "+leaderboard.easy.join(", ")+"\n"+
+    "Normal: "+leaderboard.normal.join(", ")+"\n"+
+    "Hard: "+leaderboard.hard.join(", ");
+}
+
+function buyClickUpgrade(i){
+  let u=clickUpgrades[i];
+  if(score>=u.cost){
+    score-=u.cost;
+    clickPower+=u.bonus;
+    u.owned++;
+    u.cost*=2n;
+    updateDisplay();
+  }
+}
+function buyMultiplier(i){
+  let m=multipliers[i];
+  if(m.owned<m.maxOwned && score>=m.cost){
+    score-=m.cost;
+    multiplier*=m.factor;
+    m.owned++;
+    m.cost*=20n;
+    updateDisplay();
+  } else if(m.owned>=m.maxOwned){
+    document.getElementById("message").textContent="Buy a Multiplier Unlocker to unlock more!";
+  }
+}
+function buyUnlocker(i){
+  let a=autoClickers[i];
+  if(score>=a.cost){
+    score-=a.cost;
+    a.owned++;
+    a.cost*=10n;
+    multipliers[0].maxOwned+=10;
+    document.getElementById("message").textContent="Multiplier cap expanded! +10 more upgrades.";
+    updateDisplay();
+  }
+}
+
+document.getElementById("cookie").onclick=()=>{
+  score+=clickPower*multiplier*prestigeMultiplier;
+  if(score>=winGoal){
+    gamesCompleted++;
+    cookiePoints+=1n;
+    leaderboard[difficulty].push("Player("+cookiePoints+" pts)");
+    score=0n; clickPower=1n; multiplier=1n; multipliers[0].owned=0;
+    document.getElementById("message").textContent="Victory in "+difficulty+"! Prestige gained.";
+  }
+  updateDisplay();
+};
+
+document.getElementById("difficultySelect").onchange=(e)=>{
+  difficulty=e.target.value;
+  if(difficulty==="easy") winGoal=10n**50n;
+  if(difficulty==="normal") winGoal=10n**100n;
+  if(difficulty==="hard") winGoal=10n**300n;
+  updateDisplay();
+};
+
+// --- Secret Codes ---
+function useCode(){
+  let code=document.getElementById("codeInput").value.trim();
+  if(code==="yumyum"){ score+=1000000n; }
+  else if(code==="nomnom"){ score+=10n**12n; }
+  else if(code==="munchmunch"){ multiplier*=10n; }
+  else if(code==="SimonDaOwner"){ clickPower=999999999n; multipliers[0].cost=1n; autoClickers[0].cost=1n; }
+  else if(code==="jaydenisacheater"){ score+=10n**300n; }
+  else{ document.getElementById("message").textContent="Invalid code."; return; }
+  document.getElementById("message").textContent="Code applied: "+code;
+  updateDisplay();
+}
+
+// --- Random Events ---
+setInterval(()=>{
+  let rand=Math.random();
+  if(rand<0.05){ score+=clickPower*multiplier*10n; document.getElementById("message").textContent="Cookie Storm! +10 clicks worth!"; }
+  else if(rand<0.07){ score=score-score/100n; document.getElementById("message").textContent="Burnt Cookies! Lost 1%"; }
+  else if(rand<0.08){ prestigeMultiplier*=2n; document.getElementById("message").textContent="Golden Cookie! Prestige x2!"; }
+  updateDisplay();
+},30000);
+
+updateDisplay();
+</script>
+</body>
+</html>
